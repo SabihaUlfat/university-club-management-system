@@ -1,0 +1,11 @@
+<?php
+require_once __DIR__.'/includes/functions.php';
+if(current_user()) redirect('dashboard.php');
+$pageTitle='Log in';
+if($_SERVER['REQUEST_METHOD']==='POST'){csrf_check();$identity=trim($_POST['identity']??'');$password=$_POST['password']??'';$q=db()->prepare("SELECT id,name,email,role,student_id,department,status,password_hash FROM users WHERE email=? OR student_id=? LIMIT 1");$q->execute([strtolower($identity),$identity]);$u=$q->fetch();
+ if($u && $u['status']==='ACTIVE' && password_verify($password,$u['password_hash'])){session_regenerate_id(true);unset($u['password_hash']);$_SESSION['user']=$u;audit((int)$u['id'],'LOGIN','USER',(int)$u['id']);redirect('dashboard.php');}
+ flash('danger','Invalid credentials, or this account is not active. Please check and try again.');
+}
+require __DIR__.'/includes/header.php'; ?>
+<div class="auth-layout login-layout"><div class="auth-aside"><span class="eyebrow">YOUR CAMPUS, CONNECTED</span><h1>Welcome back to your <em>community.</em></h1><p>Your clubs, events and campus updates are right where you left them.</p><div class="quote-card">“The best part of university is what you build together.”<span>— CampusConnect</span></div></div><div class="auth-card"><span class="eyebrow">GOOD TO SEE YOU</span><h2>Log in to UCMS</h2><p class="muted">Use your university email or student ID.</p><form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="<?=e(csrf_token())?>"><label>Email or Student ID<input name="identity" required autofocus value="<?=e($_POST['identity']??'')?>" placeholder="Email or student ID"></label><label>Password<input type="password" name="password" required placeholder="Your password"></label><button class="btn btn-primary btn-full">Log in →</button><p class="form-foot">New to CampusConnect? <a href="register.php">Create an account</a></p></form><div class="demo-note"><strong>Demo admin account</strong><br>Email: <code>admin@ucms.local</code><br>Password: <code>Admin@123</code><br><small>Change the password before any real deployment.</small></div></div></div>
+<?php require __DIR__.'/includes/footer.php'; ?>
